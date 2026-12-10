@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>APIWatch Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #222;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 40px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header p {
+            margin-bottom: 0;
+            color: #cbd5e1;
+        }
+
+        .container {
+            padding: 30px 40px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            flex: 1;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin: 10px 0;
+        }
+
+        .up {
+            color: green;
+        }
+
+        .down {
+            color: red;
+        }
+
+        .form, .table-box {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        input {
+            padding: 12px;
+            margin: 8px;
+            width: 30%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        @media(max-width: 700px) {
+            .stats {
+                flex-direction: column;
+            }
+
+            input {
+                width: 90%;
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>APIWatch</h1>
+    <p>API Availability & Failure Tracking Platform</p>
+</header>
+
+<div class="container">
+
+    <div class="stats">
+
+        <div class="card">
+            <h3>Total APIs</h3>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>APIs UP</h3>
+            <h2 class="up" id="up">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>APIs DOWN</h3>
+            <h2 class="down" id="down">0</h2>
+        </div>
+
+    </div>
+
+    <div class="form">
+        <h2>Register New API</h2>
+
+        <input type="text" id="name" placeholder="API Name">
+
+        <input type="text" id="url" placeholder="API URL">
+
+        <button onclick="addAPI()">Add API</button>
+    </div>
+
+    <div class="table-box">
+
+        <h2>Monitored APIs</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>URL</th>
+                    <th>Status</th>
+                    <th>Response Time</th>
+                    <th>Last Checked</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="apiTable"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadAPIs() {
+
+    const response = await fetch("/apis");
+    const apis = await response.json();
+
+    let total = apis.length;
+    let up = apis.filter(api => api.status === "UP").length;
+    let down = apis.filter(api => api.status === "DOWN").length;
+
+    document.getElementById("total").innerText = total;
+    document.getElementById("up").innerText = up;
+    document.getElementById("down").innerText = down;
+
+    let rows = "";
+
+    apis.forEach(api => {
+
+        rows += `
+            <tr>
+                <td>${api.id}</td>
+                <td>${api.name}</td>
+                <td>${api.url}</td>
+                <td>${api.status}</td>
+                <td>${api.response_time ?? 0} ms</td>
+                <td>${api.last_checked ?? "Not checked"}</td>
+                <td>
+                    <button onclick="checkAPI(${api.id})">
+                        Check
+                    </button>
+                </td>
+            </tr>
+        `;
+
+    });
+
+    document.getElementById("apiTable").innerHTML = rows;
+
+}
+
+async function addAPI() {
+
+    const name = document.getElementById("name").value;
+    const url = document.getElementById("url").value;
+
+    if (!name || !url) {
+        alert("Please enter API name and URL");
+        return;
+    }
+
+    const response = await fetch("/add", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ name, url })
+    });
+
+    if (response.ok) {
+        alert("API added successfully!");
+        document.getElementById("name").value = "";
+        document.getElementById("url").value = "";
+        loadAPIs();
+    } else {
+        alert("Unable to add API");
+    }
+
+}
+
+async function checkAPI(id) {
+
+    await fetch(`/check/${id}`, {
+        method: "POST"
+    });
+
+    loadAPIs();
+
+}
+
+loadAPIs();
+
+setInterval(loadAPIs, 5000);
+
+</script>
+
+</body>
+</html>

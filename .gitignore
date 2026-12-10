@@ -1,0 +1,6 @@
+﻿venv/
+__pycache__/
+*.pyc
+apiwatch.db
+.pytest_cache/
+.env
