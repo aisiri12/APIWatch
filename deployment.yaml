@@ -1,0 +1,19 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apiwatch
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: apiwatch
+  template:
+    metadata:
+      labels:
+        app: apiwatch
+    spec:
+      containers:
+      - name: apiwatch
+        image: aisirim/apiwatch:1.0
+        ports:
+        - containerPort: 5001
