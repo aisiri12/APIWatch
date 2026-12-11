@@ -40,10 +40,12 @@ pipeline {
                     usernameVariable: 'DOCKERHUB_USERNAME',
                     passwordVariable: 'DOCKERHUB_PASSWORD'
                 )]) {
-                    powershell '''
-                        $env:DOCKERHUB_PASSWORD | & "C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u $env:DOCKERHUB_USERNAME --password-stdin
-                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                    bat '''
+                        @echo off
+                        echo %DOCKERHUB_PASSWORD% | "C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u %DOCKERHUB_USERNAME% --password-stdin
+                        if errorlevel 1 exit /b 1
                     '''
+
                     bat '"C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push %DOCKER_IMAGE%'
                 }
             }
