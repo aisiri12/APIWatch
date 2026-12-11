@@ -1,4 +1,5 @@
 ﻿
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,7 +16,7 @@ spec:
     spec:
       containers:
       - name: apiwatch
-        image: apiwatch:1.0
+        image: docker.io/aisirim/apiwatch:1.0
         imagePullPolicy: Never
         ports:
         - containerPort: 5001
