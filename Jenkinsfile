@@ -33,26 +33,22 @@ pipeline {
             }
         }
 
-      stage('5. Check Docker Hub Credential') {
-    steps {
-        withCredentials([usernamePassword(
-            credentialsId: 'dockerhub-credentials',
-            usernameVariable: 'DOCKERHUB_USERNAME',
-            passwordVariable: 'DOCKERHUB_PASSWORD'
-        )]) {
-            powershell '''
-                $token = $env:DOCKERHUB_PASSWORD.Trim()
-                $sha = [System.Security.Cryptography.SHA256]::Create()
-                $bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
-                $hash = $sha.ComputeHash($bytes)
-                $fingerprint = [BitConverter]::ToString($hash).Replace("-", "")
-
-                Write-Host "Username: $env:DOCKERHUB_USERNAME"
-                Write-Host "Fingerprint: $fingerprint"
-            '''
+        stage('5. Push Image to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    powershell '''
+                        $env:DOCKERHUB_PASSWORD | & "C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u $env:DOCKERHUB_USERNAME --password-stdin
+                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                    '''
+                    bat '"C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push %DOCKER_IMAGE%'
+                }
+            }
         }
-    }
-}
+
         stage('6. Deploy to Kubernetes') {
             steps {
                 bat '"C:\\Users\\vmanj\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\kubectl.exe" apply -f deployment.yaml'
